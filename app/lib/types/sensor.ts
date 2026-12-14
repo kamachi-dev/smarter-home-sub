@@ -1,11 +1,14 @@
 export type TransportType = 'gpio' | 'ip' | 'mdns';
 
-export type SensorType = 'temperature' | 'humidity' | 'relay' | 'camera' | 'presence' | 'custom';
+export type SensorType = 'temperature' | 'humidity' | 'relay' | 'camera' | 'presence' | 'ir' | 'custom';
 
 export interface GpioConfig {
   pin: number;
+  txPin?: number;
+  txEnabled?: boolean;
   direction?: 'in' | 'out';
   activeLow?: boolean;
+  irModel?: 'FC-51' | 'HC-SR501' | 'TCRT5000' | 'generic';
 }
 
 export interface IpConfig {

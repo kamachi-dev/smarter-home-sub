@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { SensorConfig, TelemetryReading } from '../lib/types/sensor';
-import { Thermometer, Zap, Camera, Activity, Globe, CircuitBoard, Trash2 } from 'lucide-react';
+import { Thermometer, Zap, Camera, Activity, Globe, CircuitBoard, Trash2, Radio } from 'lucide-react';
 
 interface Props {
   sensor: SensorConfig;
@@ -21,6 +21,8 @@ export function SensorCard({ sensor, reading, onDelete }: Props) {
         return <Zap className="w-5 h-5 text-emerald-400" />;
       case 'camera':
         return <Camera className="w-5 h-5 text-cyan-400" />;
+      case 'ir':
+        return <Radio className="w-5 h-5 text-rose-400" />;
       default:
         return <Activity className="w-5 h-5 text-purple-400" />;
     }
@@ -28,6 +30,9 @@ export function SensorCard({ sensor, reading, onDelete }: Props) {
 
   const formattedValue = () => {
     if (!reading) return 'Sampling...';
+    if (sensor.type === 'ir') {
+      return reading.value ? 'DETECTED' : 'CLEAR';
+    }
     if (typeof reading.value === 'object') {
       return JSON.stringify(reading.value);
     }

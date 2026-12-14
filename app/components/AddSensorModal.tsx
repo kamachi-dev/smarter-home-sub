@@ -15,6 +15,7 @@ export function AddSensorModal({ isOpen, onClose, onAddSensor }: Props) {
   const [type, setType] = useState<SensorType>('temperature');
   const [transport, setTransport] = useState<TransportType>('gpio');
   const [gpioPin, setGpioPin] = useState<number>(4);
+  const [gpioTxPin, setGpioTxPin] = useState<number>(23);
   const [ipAddress, setIpAddress] = useState<string>('192.168.1.150');
   const [ipPort, setIpPort] = useState<number>(80);
   const [endpoint, setEndpoint] = useState<string>('/api/sensor');
@@ -35,7 +36,9 @@ export function AddSensorModal({ isOpen, onClose, onAddSensor }: Props) {
     };
 
     if (transport === 'gpio') {
-      sensorPayload.gpioConfig = { pin: Number(gpioPin) };
+      sensorPayload.gpioConfig = type === 'ir'
+        ? { pin: Number(gpioPin), txPin: Number(gpioTxPin), direction: 'in', activeLow: true, txEnabled: true }
+        : { pin: Number(gpioPin) };
     } else {
       sensorPayload.ipConfig = {
         ipAddress,
@@ -84,6 +87,7 @@ export function AddSensorModal({ isOpen, onClose, onAddSensor }: Props) {
                 <option value="temperature">Temperature</option>
                 <option value="humidity">Humidity</option>
                 <option value="relay">Relay / Switch</option>
+                <option value="ir">IR Sensor (FC-51 / HC-SR501)</option>
                 <option value="camera">Camera Stream</option>
                 <option value="presence">Presence Sensor</option>
               </select>
@@ -130,16 +134,34 @@ export function AddSensorModal({ isOpen, onClose, onAddSensor }: Props) {
           </div>
 
           {transport === 'gpio' ? (
-            <div className="bg-emerald-950/20 p-3 rounded-lg border border-emerald-900/40">
-              <label className="block text-xs font-medium text-emerald-300 mb-1">BCM GPIO Pin Number</label>
-              <input
-                type="number"
-                value={gpioPin}
-                onChange={(e) => setGpioPin(Number(e.target.value))}
-                placeholder="4"
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
-                required
-              />
+            <div className="bg-emerald-950/20 p-3 rounded-lg border border-emerald-900/40 space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-emerald-300 mb-1">
+                  {type === 'ir' ? 'IR Receiver (RX) BCM GPIO Pin' : 'BCM GPIO Pin Number'}
+                </label>
+                <input
+                  type="number"
+                  value={gpioPin}
+                  onChange={(e) => setGpioPin(Number(e.target.value))}
+                  placeholder={type === 'ir' ? '22' : '4'}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
+                  required
+                />
+              </div>
+              {type === 'ir' && (
+                <div>
+                  <label className="block text-xs font-medium text-rose-300 mb-1">
+                    IR Transmitter (TX) BCM GPIO Pin
+                  </label>
+                  <input
+                    type="number"
+                    value={gpioTxPin}
+                    onChange={(e) => setGpioTxPin(Number(e.target.value))}
+                    placeholder="23"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none focus:border-rose-500 font-mono"
+                  />
+                </div>
+              )}
             </div>
           ) : (
             <div className="bg-blue-950/20 p-3 rounded-lg border border-blue-900/40 space-y-3">

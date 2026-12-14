@@ -7,7 +7,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 export interface RoomPinAssignment {
   roomId: string;
   roomName?: string;
-  property: 'light_gpio' | 'temp_gpio' | 'ac_gpio';
+  property: 'light_gpio' | 'temp_gpio' | 'ac_gpio' | 'ir_gpio' | 'ir_rx_gpio' | 'ir_tx_gpio';
   pin: number | null;
 }
 
@@ -172,6 +172,58 @@ export class SensorEngine {
             pin: Number(room.light_gpio),
           });
         }
+
+        // Digital IR sensor controller check (RX receiver + optional TX transmitter)
+        const irCtrl = (room.ir_controller || roomCtrlMap['ir_controller'] || roomCtrlMap['ir_gpio_controller'] || 'main').toLowerCase();
+        const irRxGpioVal =
+          room.ir_rx_gpio !== undefined && room.ir_rx_gpio !== null
+            ? room.ir_rx_gpio
+            : roomCtrlMap['ir_rx_gpio'] !== undefined && roomCtrlMap['ir_rx_gpio'] !== null
+              ? roomCtrlMap['ir_rx_gpio']
+              : room.ir_gpio !== undefined && room.ir_gpio !== null
+                ? room.ir_gpio
+                : roomCtrlMap['ir_gpio'];
+        const irTxGpioVal =
+          room.ir_tx_gpio !== undefined && room.ir_tx_gpio !== null
+            ? room.ir_tx_gpio
+            : roomCtrlMap['ir_tx_gpio'];
+        const isIrAssignedToThisSub = irCtrl === currentDeviceId ||
+          (currentDeviceId.includes('sub') && irCtrl.includes('sub'));
+
+        if (irRxGpioVal !== null && irRxGpioVal !== undefined && irRxGpioVal !== '' && isIrAssignedToThisSub) {
+          const irRxPin = Number(irRxGpioVal);
+          const irTxPin = irTxGpioVal !== null && irTxGpioVal !== undefined && irTxGpioVal !== '' && !isNaN(Number(irTxGpioVal))
+            ? Number(irTxGpioVal)
+            : undefined;
+          if (!isNaN(irRxPin)) {
+            const sensorId = `sensor-gpio-ir-${room.id}`;
+            this.registerSensor({
+              id: sensorId,
+              name: `${room.name} IR Sensor (RX GPIO ${irRxPin}${irTxPin !== undefined ? ` / TX GPIO ${irTxPin}` : ''})`,
+              type: 'ir',
+              transport: 'gpio',
+              gpioConfig: { pin: irRxPin, txPin: irTxPin, txEnabled: irTxPin !== undefined, direction: 'in', activeLow: true, irModel: 'FC-51' },
+              roomId: room.id,
+              roomName: room.name,
+              pollIntervalMs: 500,
+              enabled: true,
+            });
+            newAssignments.push({
+              roomId: room.id,
+              roomName: room.name,
+              property: 'ir_rx_gpio',
+              pin: irRxPin,
+            });
+            if (irTxPin !== undefined) {
+              newAssignments.push({
+                roomId: room.id,
+                roomName: room.name,
+                property: 'ir_tx_gpio',
+                pin: irTxPin,
+              });
+            }
+          }
+        }
       }
 
       this.assignments = newAssignments;
@@ -185,7 +237,7 @@ export class SensorEngine {
   /**
    * Explicitly assign a GPIO pin to a room and sensor type on this controller.
    */
-  public assignRoomPin(roomId: string, property: 'light_gpio' | 'temp_gpio' | 'ac_gpio', pin: number | null, roomName?: string): void {
+  public assignRoomPin(roomId: string, property: 'light_gpio' | 'temp_gpio' | 'ac_gpio' | 'ir_gpio' | 'ir_rx_gpio' | 'ir_tx_gpio', pin: number | null, roomName?: string): void {
     const existingIdx = this.assignments.findIndex(a => a.roomId === roomId && a.property === property);
     if (existingIdx >= 0) {
       this.assignments[existingIdx].pin = pin;
@@ -194,7 +246,50 @@ export class SensorEngine {
       this.assignments.push({ roomId, roomName, property, pin });
     }
 
-    const sensorType = property === 'temp_gpio' ? 'temperature' : property === 'light_gpio' ? 'relay' : 'custom';
+    const isIrProp = property === 'ir_gpio' || property === 'ir_rx_gpio' || property === 'ir_tx_gpio';
+    if (isIrProp) {
+      const irSensorId = `sensor-gpio-ir-${roomId}`;
+      const existing = this.sensors.get(irSensorId);
+      const rxPin = property === 'ir_tx_gpio' ? existing?.gpioConfig?.pin : pin;
+      const txPin = property === 'ir_tx_gpio' ? pin : existing?.gpioConfig?.txPin;
+
+      if (rxPin === null || rxPin === undefined) {
+        if (property !== 'ir_tx_gpio') {
+          this.unregisterSensor(irSensorId);
+        } else if (existing && existing.gpioConfig) {
+          existing.gpioConfig.txPin = txPin ?? undefined;
+          existing.gpioConfig.txEnabled = txPin !== null && txPin !== undefined;
+        }
+        return;
+      }
+
+      this.registerSensor({
+        id: irSensorId,
+        name: `${roomName || roomId} IR Sensor (RX GPIO ${rxPin}${txPin !== null && txPin !== undefined ? ` / TX GPIO ${txPin}` : ''})`,
+        type: 'ir',
+        transport: 'gpio',
+        gpioConfig: {
+          pin: rxPin,
+          txPin: txPin ?? undefined,
+          txEnabled: txPin !== null && txPin !== undefined,
+          direction: 'in',
+          activeLow: true,
+          irModel: 'FC-51',
+        },
+        roomId,
+        roomName: roomName || roomId,
+        pollIntervalMs: 500,
+        enabled: true,
+      });
+      return;
+    }
+
+    const sensorType =
+      property === 'temp_gpio'
+        ? 'temperature'
+        : property === 'light_gpio'
+          ? 'relay'
+          : 'custom';
     const sensorId = `sensor-gpio-${property}-${roomId}`;
 
     if (pin === null) {
@@ -205,7 +300,10 @@ export class SensorEngine {
         name: `${roomName || roomId} ${property} (GPIO ${pin})`,
         type: sensorType,
         transport: 'gpio',
-        gpioConfig: { pin, direction: property === 'light_gpio' ? 'out' : 'in' },
+        gpioConfig: {
+          pin,
+          direction: property === 'light_gpio' || property === 'ac_gpio' ? 'out' : 'in',
+        },
         roomId,
         roomName: roomName || roomId,
         pollIntervalMs: 3000,

@@ -1,3 +1,7 @@
-fix(sync): fallback to home_states room_controllers in realtime room listener
+feat(sensors): add dual-pin (RX/TX) Raspberry Pi IR sensor support
 
-- app/lib/sync/supabaseRealtimeSync.ts: in postgres_changes rooms listener, check home_states room_controllers mapping when light_controller is not present on room record.
+- Add 'ir' to SensorType and txPin/txEnabled to GpioConfig
+- Upgrade GpioAdapter with native Raspberry Pi pinctrl/sysfs read & write support and IR active-low/active-high decoding
+- Sync ir_rx_gpio and ir_tx_gpio in SensorEngine and /api/pins/assign
+- Add dual RX/TX GPIO inputs to AddSensorModal.tsx and DETECTED/CLEAR status display to SensorCard.tsx
+- Add Vitest unit tests in app/test/ir-sensor.test.ts

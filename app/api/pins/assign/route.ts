@@ -16,7 +16,7 @@ export async function POST(req: Request) {
 
     if (!roomId || !property) {
       return NextResponse.json(
-        { success: false, error: 'roomId and property (light_gpio | temp_gpio | ac_gpio) are required.' },
+        { success: false, error: 'roomId and property (light_gpio | temp_gpio | ac_gpio | ir_gpio) are required.' },
         { status: 400 }
       );
     }
