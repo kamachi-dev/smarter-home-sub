@@ -7,7 +7,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 export interface RoomPinAssignment {
   roomId: string;
   roomName?: string;
-  property: 'light_gpio' | 'temp_gpio' | 'ac_gpio' | 'ir_gpio' | 'ir_rx_gpio' | 'ir_tx_gpio';
+  property: 'light_gpio' | 'temp_gpio' | 'ir_gpio' | 'ir_rx_gpio' | 'ir_tx_gpio';
   pin: number | null;
 }
 
@@ -237,7 +237,7 @@ export class SensorEngine {
   /**
    * Explicitly assign a GPIO pin to a room and sensor type on this controller.
    */
-  public assignRoomPin(roomId: string, property: 'light_gpio' | 'temp_gpio' | 'ac_gpio' | 'ir_gpio' | 'ir_rx_gpio' | 'ir_tx_gpio', pin: number | null, roomName?: string): void {
+  public assignRoomPin(roomId: string, property: 'light_gpio' | 'temp_gpio' | 'ir_gpio' | 'ir_rx_gpio' | 'ir_tx_gpio', pin: number | null, roomName?: string): void {
     const existingIdx = this.assignments.findIndex(a => a.roomId === roomId && a.property === property);
     if (existingIdx >= 0) {
       this.assignments[existingIdx].pin = pin;
@@ -302,7 +302,7 @@ export class SensorEngine {
         transport: 'gpio',
         gpioConfig: {
           pin,
-          direction: property === 'light_gpio' || property === 'ac_gpio' ? 'out' : 'in',
+          direction: property === 'light_gpio' ? 'out' : 'in',
         },
         roomId,
         roomName: roomName || roomId,

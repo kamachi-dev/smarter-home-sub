@@ -64,7 +64,7 @@ export class DeviceDiscoveryEngine {
       lastSeen: new Date().toISOString(),
       sensorsCount: 3,
       transport: 'supabase_presence',
-      capabilities: ['gpio', 'temperature_dht22', 'ac_relay'],
+      capabilities: ['gpio', 'temperature_dht22', 'ir_ac_transceiver'],
       metadata: {
         os: 'Raspbian Bookworm',
         firmwareVersion: 'v1.1.4',

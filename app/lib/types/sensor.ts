@@ -76,10 +76,11 @@ export interface RealtimeSyncStatus {
 }
 
 export interface SubCommand {
-  action: 'set_power' | 'toggle_power' | 'sync_pins';
-  property?: 'light_gpio' | 'temp_gpio' | 'ac_gpio';
+  action: 'set_power' | 'toggle_power' | 'sync_pins' | 'ir_ac_command';
+  property?: 'light_gpio' | 'temp_gpio' | 'ir_gpio' | 'ir_rx_gpio' | 'ir_tx_gpio';
   roomId?: string;
   pin?: number | null;
+  txPin?: number | null;
   power?: boolean;
   deviceId?: string;
   timestamp?: string;

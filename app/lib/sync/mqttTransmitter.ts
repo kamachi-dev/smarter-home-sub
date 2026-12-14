@@ -64,7 +64,6 @@ export class MqttTransmitterDaemon {
           if (cmd.action === 'set_power') {
             const { SensorEngine } = await import('../sensors/sensorEngine');
             const { GpioAdapter } = await import('../sensors/gpioAdapter');
-            const { CarrierIrTransmitter } = await import('../sensors/carrierIrTransmitter');
             const engine = SensorEngine.getInstance();
             const power = Boolean(cmd.power);
 
@@ -77,23 +76,6 @@ export class MqttTransmitterDaemon {
             if (cmd.roomId) {
               const sensorId = `sensor-gpio-relay-${cmd.roomId}`;
               await engine.updateRelayState(sensorId, power);
-            }
-
-            // 3. If this is an AC power toggle with a linked IR transmitter pin, transmit Carrier AC IR
-            if (cmd.property === 'ac_gpio') {
-              const roomIrSensor = cmd.roomId ? engine.getSensor(`sensor-gpio-ir-${cmd.roomId}`) : undefined;
-              const txPin = cmd.txPin !== null && cmd.txPin !== undefined && !isNaN(Number(cmd.txPin))
-                ? Number(cmd.txPin)
-                : roomIrSensor?.gpioConfig?.txPin;
-              if (txPin !== undefined && !isNaN(txPin)) {
-                CarrierIrTransmitter.sendCarrierAcCommand(txPin, {
-                  power,
-                  temperature: cmd.temperature,
-                  mode: cmd.mode,
-                  fan: cmd.fan,
-                  protocol: cmd.protocol,
-                });
-              }
             }
           } else if (cmd.action === 'ir_ac_command') {
             const { SensorEngine } = await import('../sensors/sensorEngine');
