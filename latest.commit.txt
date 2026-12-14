@@ -1,7 +1,5 @@
-feat(sensors): add dual-pin (RX/TX) Raspberry Pi IR sensor support
+feat(climate): add Carrier AC IR transmitter & receiver decoder with TX->RX round-trip tests
 
-- Add 'ir' to SensorType and txPin/txEnabled to GpioConfig
-- Upgrade GpioAdapter with native Raspberry Pi pinctrl/sysfs read & write support and IR active-low/active-high decoding
-- Sync ir_rx_gpio and ir_tx_gpio in SensorEngine and /api/pins/assign
-- Add dual RX/TX GPIO inputs to AddSensorModal.tsx and DETECTED/CLEAR status display to SensorCard.tsx
-- Add Vitest unit tests in app/test/ir-sensor.test.ts
+- Add CarrierIrTransmitter and decodeCarrierAcPulses (Carrier/Coolix & Carrier AC64) to app/lib/sensors/carrierIrTransmitter.ts
+- Connect MqttTransmitterDaemon to emit Carrier AC 38kHz IR signals on set_power (ac_gpio) and ir_ac_command messages
+- Add TX->RX round-trip decoding and noise rejection tests in app/test/ir-sensor.test.ts

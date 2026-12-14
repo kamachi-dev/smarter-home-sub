@@ -82,4 +82,30 @@ describe('Sub-Controller Dual-Pin IR Sensor Integration (RX + TX)', () => {
     engine.assignRoomPin('room-ir-test', 'ir_rx_gpio', null, 'Kitchen');
     expect(engine.getSensor('sensor-gpio-ir-room-ir-test')).toBeUndefined();
   });
+
+  it('encodes and transmits Carrier AC 38kHz IR commands on TX GPIO pin and decodes on RX', async () => {
+    const { CarrierIrTransmitter, decodeCarrierAcPulses } = await import('../lib/sensors/carrierIrTransmitter');
+    const onRes = CarrierIrTransmitter.sendCarrierAcCommand(23, { power: true, temperature: 23, mode: 'cool', fan: 'med' });
+    expect(onRes.success).toBe(true);
+    expect(onRes.brand).toBe('carrier');
+    expect(onRes.carrierHz).toBe(38000);
+    expect(onRes.txPin).toBe(23);
+    expect(onRes.pulsesUs.length).toBe(199);
+
+    // Feed transmitted pulses (with ±10% receiver jitter) into RX decoder
+    const jittered = onRes.pulsesUs.map((us, i) => Math.round(us * (i % 2 === 0 ? 1.1 : 0.9)));
+    const decodedOn = decodeCarrierAcPulses(jittered);
+    expect(decodedOn).not.toBeNull();
+    expect(decodedOn?.power).toBe(true);
+    expect(decodedOn?.temperature).toBe(23);
+    expect(decodedOn?.mode).toBe('cool');
+    expect(decodedOn?.fan).toBe('med');
+
+    const offRes = CarrierIrTransmitter.sendCarrierAcCommand(23, { power: false });
+    expect(offRes.hexCode).toBe('0xB27BE0');
+    const decodedOff = decodeCarrierAcPulses(offRes.pulsesUs);
+    expect(decodedOff?.power).toBe(false);
+
+    expect(decodeCarrierAcPulses([100, 200, 300])).toBeNull();
+  });
 });
