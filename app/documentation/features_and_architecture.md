@@ -29,3 +29,7 @@
 - `POST /api/devices` - Announce sub-controller device presence.
 - `GET /api/telemetry` - Snapshot of all telemetry readings and MQTT transmitter status.
 - `POST /api/telemetry` - Trigger live telemetry transmission over MQTT.
+
+## Verification Pipeline (Software-First vs. Hardware Tests)
+- **Software Tests (`npm test` / `npm run test:software`)**: Uses `vitest.config.ts` to run all `app/test/**/*.test.*` specs except `*.hardware.test.*` and `app/test/hardware/**`, enforcing `SIMULATE_HARDWARE=true`, `FORCE_SIMULATION=true`, and `HARDWARE_TESTS=false` via `GpioAdapter.isSimulatedMode()` and `CarrierIrTransmitter` so relays and GPIO outputs are never physically toggled.
+- **Hardware Tests (`npm run test:hardware` / `npm run test:all`)**: Uses `vitest.hardware.config.ts` (`HARDWARE_TESTS=true`) for opt-in physical hardware checks only when explicitly requested.

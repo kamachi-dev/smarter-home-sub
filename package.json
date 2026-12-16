@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "vitest run"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:software": "vitest run --config vitest.config.ts",
+    "test:hardware": "vitest run --config vitest.hardware.config.ts",
+    "test:all": "npm run test:software && npm run test:hardware"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",

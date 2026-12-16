@@ -108,4 +108,35 @@ describe('Sub-Controller Dual-Pin IR Sensor Integration (RX + TX)', () => {
 
     expect(decodeCarrierAcPulses([100, 200, 300])).toBeNull();
   });
+
+  it('normalizes incoming MQTT ir_ac_command payloads (temp clamping, fan mapping, mode fallback)', async () => {
+    const { normalizeSubIrAcCommand } = await import('../lib/sync/mqttTransmitter');
+    const normalized = normalizeSubIrAcCommand({
+      power: true,
+      temperature: 12,
+      mode: 'DRY',
+      fan: 'medium',
+    });
+    expect(normalized).toEqual({
+      power: true,
+      temperature: 17,
+      mode: 'dry',
+      fan: 'med',
+      protocol: 'carrier_coolix',
+    });
+
+    const fallback = normalizeSubIrAcCommand({
+      power: false,
+      ac_temp: 35,
+      ac_mode: 'invalid',
+      ac_fan: 'high',
+    });
+    expect(fallback).toEqual({
+      power: false,
+      temperature: 30,
+      mode: 'cool',
+      fan: 'high',
+      protocol: 'carrier_coolix',
+    });
+  });
 });

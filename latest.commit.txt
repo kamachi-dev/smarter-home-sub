@@ -1,5 +1,4 @@
-feat(climate): add Carrier AC IR transmitter & receiver decoder with TX->RX round-trip tests
+feat(testing,climate): add software-first test separation, hardware guards & IR AC command normalization
 
-- Add CarrierIrTransmitter and decodeCarrierAcPulses (Carrier/Coolix & Carrier AC64) to app/lib/sensors/carrierIrTransmitter.ts
-- Connect MqttTransmitterDaemon to emit Carrier AC 38kHz IR signals on set_power (ac_gpio) and ir_ac_command messages
-- Add TX->RX round-trip decoding and noise rejection tests in app/test/ir-sensor.test.ts
+- Test Pipeline Separation: Configured vitest.config.ts (default software-only with SIMULATE_HARDWARE=true / FORCE_SIMULATION=true) vs vitest.hardware.config.ts (npm run test:hardware / test:all), hardened GpioAdapter & CarrierIrTransmitter simulation/hardware safety guards, updated AGENTS.md, package.json & features_and_architecture.md, and added app/test/hardware-safety.test.ts.
+- Carrier IR AC Normalization: Exported normalizeSubIrAcCommand in app/lib/sync/mqttTransmitter.ts to clamp target temperature (17-30C), normalize fan speeds ('medium' -> 'med'), and validate mode/protocol prior to 38kHz Carrier IR transmission, with tests in app/test/ir-sensor.test.ts.

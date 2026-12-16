@@ -2,6 +2,49 @@ import mqtt, { MqttClient } from 'mqtt';
 import { TelemetryReading } from '../types/sensor';
 import { subConfig } from '../config/env';
 
+export function normalizeSubIrAcCommand(cmd: {
+  power?: unknown;
+  temperature?: unknown;
+  ac_temp?: unknown;
+  mode?: unknown;
+  ac_mode?: unknown;
+  fan?: unknown;
+  ac_fan?: unknown;
+  protocol?: unknown;
+}) {
+  const rawTemp = cmd.temperature ?? cmd.ac_temp;
+  const parsedTemp = Number(rawTemp);
+  const temperature =
+    rawTemp !== undefined && rawTemp !== null && rawTemp !== '' && !isNaN(parsedTemp)
+      ? Math.max(17, Math.min(30, Math.round(parsedTemp)))
+      : 24;
+
+  const rawMode = String(cmd.mode ?? cmd.ac_mode ?? 'cool').trim().toLowerCase();
+  const mode = (['cool', 'dry', 'auto', 'heat', 'fan'].includes(rawMode) ? rawMode : 'cool') as
+    | 'cool'
+    | 'dry'
+    | 'auto'
+    | 'heat'
+    | 'fan';
+
+  const rawFan = String(cmd.fan ?? cmd.ac_fan ?? 'auto').trim().toLowerCase();
+  const mappedFan = rawFan === 'medium' ? 'med' : rawFan;
+  const fan = (['auto', 'low', 'med', 'high'].includes(mappedFan) ? mappedFan : 'auto') as
+    | 'auto'
+    | 'low'
+    | 'med'
+    | 'high';
+
+  const protocol = cmd.protocol === 'carrier_ac64' ? 'carrier_ac64' : 'carrier_coolix';
+  return {
+    power: Boolean(cmd.power),
+    temperature,
+    mode,
+    fan,
+    protocol: protocol as 'carrier_coolix' | 'carrier_ac64',
+  };
+}
+
 export interface MqttTransmitterStatus {
   connected: boolean;
   brokerUrl: string;
@@ -86,13 +129,7 @@ export class MqttTransmitterDaemon {
               ? Number(cmd.txPin)
               : roomIrSensor?.gpioConfig?.txPin;
             if (txPin !== undefined && !isNaN(txPin)) {
-              CarrierIrTransmitter.sendCarrierAcCommand(txPin, {
-                power: Boolean(cmd.power),
-                temperature: cmd.temperature,
-                mode: cmd.mode,
-                fan: cmd.fan,
-                protocol: cmd.protocol,
-              });
+              CarrierIrTransmitter.sendCarrierAcCommand(txPin, normalizeSubIrAcCommand(cmd));
             }
           }
         } catch (err) {

@@ -104,7 +104,11 @@ export class CarrierIrTransmitter {
   public static sendCarrierAcCommand(txPin: number, command: CarrierAcCommand): CarrierIrResult {
     const encoded = encodeCarrierAcPulses(command);
     let backend: 'ir-ctl' | 'lgpio' | 'simulated' = 'simulated';
-    const allowHw = process.platform === 'linux' && process.env.SIMULATE_HARDWARE !== 'true' && process.env.NODE_ENV !== 'test';
+    const allowHw =
+      process.platform === 'linux' &&
+      process.env.SIMULATE_HARDWARE !== 'true' &&
+      process.env.FORCE_SIMULATION !== 'true' &&
+      (process.env.NODE_ENV !== 'test' || process.env.HARDWARE_TESTS === 'true');
 
     if (allowHw) {
       if (fs.existsSync('/dev/lirc0') && fs.existsSync('/usr/bin/ir-ctl')) {

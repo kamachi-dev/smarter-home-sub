@@ -5,8 +5,17 @@ import { TelemetryReading, SensorConfig } from '../types/sensor';
 export class GpioAdapter {
   private static virtualState: Map<number, boolean | number> = new Map();
 
+  public static isSimulatedMode(): boolean {
+    return (
+      process.platform !== 'linux' ||
+      process.env.SIMULATE_HARDWARE === 'true' ||
+      process.env.FORCE_SIMULATION === 'true' ||
+      (process.env.NODE_ENV === 'test' && process.env.HARDWARE_TESTS !== 'true')
+    );
+  }
+
   private static readHardwarePin(pin: number): 0 | 1 | null {
-    if (process.platform !== 'linux' || process.env.SIMULATE_HARDWARE === 'true') {
+    if (this.isSimulatedMode()) {
       return null;
     }
 
@@ -100,7 +109,7 @@ export class GpioAdapter {
 
   public static async writeGpioPin(pin: number, value: boolean): Promise<boolean> {
     this.virtualState.set(pin, value);
-    if (process.platform === 'linux' && process.env.SIMULATE_HARDWARE !== 'true' && fs.existsSync('/usr/bin/pinctrl')) {
+    if (!this.isSimulatedMode() && fs.existsSync('/usr/bin/pinctrl')) {
       try {
         execSync(`/usr/bin/pinctrl set ${pin} op ${value ? 'dh' : 'dl'}`, { stdio: 'ignore', timeout: 1000 });
       } catch {
